@@ -1,0 +1,13 @@
+{
+  "name": "2rivr",
+  "private": true,
+  "scripts": {
+    "build": "node src/build.mjs",
+    "start": "python3 -m http.server 3000 --directory dist",
+    "offline": "node src/build.mjs --offline"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.180.0"
+  }
+}
