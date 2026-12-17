@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#66c5ff">
   <title>2Rivr — Software à medida e integração de IA | Rivr Valley</title>
-  <meta name="description" content="Explore o vale da 2Rivr e descubra como o software à medida e a integração de IA transformam uma encomenda.">
+  <meta name="description" content="Explore Pedorido no Rivr Valley da 2Rivr e descubra como o software à medida e a integração de IA transformam uma encomenda.">
   <link rel="icon" href="../assets/favicon.png">
   <link rel="stylesheet" href="valley.css">
   <script defer src="tour.js"></script>
@@ -22,9 +22,16 @@
 </header>
 <main>
   <div id="cover">
+    <button id="village"><span data-icon="pin"></span>Pedorido<span class="parish"> · Castelo de Paiva</span><span data-icon="next"></span></button>
     <h1>Rivr Valley</h1>
     <p data-copy="subtitle">Software à medida e integração de IA</p>
   </div>
+  <section id="visit" hidden>
+    <button class="key" id="previousView"><span data-icon="next"></span></button>
+    <div aria-live="polite" aria-atomic="true"></div>
+    <button class="key primary" id="nextView"><span data-icon="next"></span></button>
+    <button class="key" id="exitVisit"><span data-icon="close"></span></button>
+  </section>
   <article hidden aria-live="polite"></article>
   <noscript><a style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%)" class="key" href="mailto:geral@2rivr.pt">geral@2rivr.pt</a></noscript>
   <div id="start">

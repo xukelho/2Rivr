@@ -1,3 +1,4 @@
+import { buildLandmarks } from './pedorido.js'
 import * as T from 'three'
 
 const {sin,cos,abs,min,max,round,exp,PI,floor}=Math
@@ -213,35 +214,21 @@ function crate(x,y,z){
   block(x,y+.23,z+.251,.12,.019,.007,brown)
 }
 
-const windmills=[]
-function mill(x,y,z){
-  for(let i=0;i<8;i++)block(x,y+i*.4,z,2-i*.08,.42,2-i*.08,cream)
-  for(let i=0;i<10;i++)block(x,y+3.2+i*.095,z,1.9-i*.17,.1,1.9-i*.17,tile)
-  block(x,y,z+.99,.56,1,.085,brown)
-  batch()
-  const rotor=new T.Group()
-  for(let i=0;i<4;i++){
-    block(0,0,0,.1,2.1,.1,brown)
-    for(let j=0;j<8;j++){
-      block(.2,.6+j*.18,0,.34+j*.016,.169,.065,cream)
-    }
-    block(.42,.6,0,.035,1.44,.04,'#b57644')
-    const blade=moving()
-    blade.rotation.z=i*PI/2
-    rotor.add(blade)
-  }
-  rotor.position.set(x,y+2.85,z+1.05)
-  scene.add(rotor)
-  windmills.push(rotor)
-  block(x,y+2.68,z+1.1,.36,.36,.32,brown)
-}
-// A stepped river basin. The quays stay level so the buildings and paths meet.
+// Looking north from the Arda, the Douro cuts diagonally across the valley.
 const cell=.5, riser=.23
-const bank=z=>3.4+max(0,z+2)*.49+.42*cos(z*.7)+.46*sin(z*1.2)*smooth(8,18,-z)
+const bank=z=>4.45+.32*cos(.57*z)+.46*max(0,z-1)+.38*max(0,-z-10)
+const shore=x=>-14-.15*x+1.1*sin(x*.45)
+const farBank=x=>-31-.26*x+1.4*sin(x*.35)
 function ground(x,z){
+  if(z<=farBank(x)){
+    const climb=(farBank(x)-z)*(.36-.13*cos(x*.26))
+    return .52+floor((climb+.43*sin(x*.46+z*.37))/.4)*.4
+  }
+  if(z<=shore(x))return 0
+  if(z<shore(x)+1.6&&x>6&&x<15)return .28
   const offset=abs(x)-bank(z)
   if(offset<0)return 0
-  const slope=max(0,offset-6)*.62+max(0,-z-7)*.4+max(0,z-4)*.25
+  const slope=max(0,abs(x)-13)*(.67+.17*sin(z*.58))+max(0,z-5)*.49
   return .72+floor(slope*2)*riser
 }
 // Emit just the exposed faces of the half-unit terrain instead of thousands
@@ -259,21 +246,22 @@ function landscape(){
     }
   }
   const r=cell/2
-  for(let x=-28;x<=28;x+=cell)for(let z=-27;z<17;z+=cell){
+  for(let x=-42;x<=42;x+=cell)for(let z=-44;z<24;z+=cell){
     const y=ground(x,z)
     if(!y)continue
     const corners=[[x-r,y,z-r],[x-r,y,z+r],[x+r,y,z+r],[x+r,y,z-r]]
     const adjacent=[ground(x-cell,z),ground(x,z+cell),ground(x+cell,z),ground(x,z-cell)]
     const occlusion=adjacent.map((v,k)=>v>y||adjacent[(k+3)%4]>y?.72:1)
-    const path=abs(z+3)<1.17 || (abs(x)<9.5 && z>=-1.6 && z<=3 && abs(x)>6)
-    const turf=path?'#e1ba76':abs(x)-bank(z)<.58?'#abd746':'#91c83b'
+    const far=z<=farBank(x)
+    const path=!far&&y===.72&&(abs(z+3)<1.17 || (abs(x)-bank(z)<1.05&&z<4) || (abs(x)<9.5 && z>=-1.6 && z<=3 && abs(x)>6))
+    const turf=far?'#6da448':y===.28?'#ffdc8c':path?'#e4c487':abs(x)-bank(z)<.58?'#abd746':'#91c83b'
     quad(...corners,shade(turf,.91+.19*noise()),occlusion)
     adjacent.forEach((level,k)=>{
       if(level>=y)return
       const a=corners[k],b=corners[(k+1)%4]
       const strip=(high,low,col)=>quad([a[0],high,a[2]],[a[0],low,a[2]],[b[0],low,b[2]],[b[0],high,b[2]],col,[1,.86,.86,1])
       strip(y,y-.115,shade(turf,.82))
-      strip(y-.115,level,shade(level?'#b47f55':'#bc8358',.8+noise()*.34))
+      strip(y-.115,level,shade(level?'#b47f55':y===.28?'#dca95e':'#847566',.8+noise()*.34))
     })
     if(!path&&z>-12&&abs(x)<16&&noise()<.23){
       block(x,y,z,.042,.08+noise()*.09,.042,'#79ab2a')
@@ -291,29 +279,81 @@ function landscape(){
 }
 landscape()
 
-const sites=[[-7,1,3.8,2.65,2.9,'#ffb335',tile,true],[7,-7.55,4.35,2.65,3.2,'#ffedd1','#2166a0'],[8,2,3.5,2.14,2.5,'#ffda67','#da3221',true]]
+buildLandmarks({block,glass,shade,noise})
+const sites=[[-7.45,1,3.8,2.65,2.9,'#ffb335',tile,true],[7.38,-7.55,4.35,2.65,3.2,'#ffedd1','#be4024'],[8,2,3.5,2.14,2.5,'#ffda67','#da3221',true]]
 for(const [x,z,...dims] of sites)house(x,ground(x,z),z,...dims)
-for(const [x,z] of [[-8,-6],[-5,-8],[-11,0],[-13,-5],[-10,-10],[-5,-13],[-8,-15],[6,-11],[10,-9],[11,-2],[14,2],[13,-6],[8,-15],[12,-16],[5,-18],[-13,-16]]){
+reserved.push([-10.2,-6.5,4.9,3.5],[9.4,-3,2.55,1.3],[8,-5,3,.6])
+for(const [x,z] of [[-11,0],[-13,3],[-15,-4],[-16,0],[-17,-8],[-19,-4],[11,-7],[12,0],[14,3],[15,-4],[16,-.5],[17,-7],[19,-4],[19,3],[22,-6],[19,-15],[-21,1],[-22,-6],[-24,-10],[24,3]]){
   const y=ground(x,z)
+  block(x,0,z,2.52,y+.01,2.15,'#af835b')
   house(x,y,z,1.95+random()*.54,random()<.58?2.45:1.55,1.97,pick([cream,'#ffc844','#fff0e0','#ffd3a0','#fffbdc']),pick(['#ea431f','#f26127','#db321b']))
 }
-mill(-14,ground(-14,-8),-8)
-mill(15,ground(15,-13),-13)
 function free(x,z){
   return !reserved.some(([a,b,w,d])=>abs(a-x)<w+.72&&abs(b-z)<d+.77)
 }
-for(let i=0;i<930;i++){
-  const x=round(random()*48-24),z=round(random()*35-26),y=ground(x,z)
-  if(!y||!free(x,z)||abs(z+3)<1.6||abs(x)<9&&z>-8||abs(x-15)<2&&abs(z+13)<2||abs(x+14)<2&&abs(z+8)<2)continue
-  tree(x,y,z,.57+random()*.69,random()<.53)
+function poplar(x,y,z,k){
+  block(x,y,z,.16,2*k,.16,brown)
+  const c=pick(['#eab12a','#bbcc32','#83ba26','#ffba26'])
+  for(let i=0;i<10;i++){
+    const d=k*(1.31-.04*(i-4)**2)
+    const col=shade(c,.62+i*.06+.14*noise())
+    block(x,y+k*(.74+.3*i),z,d,.306*k,d*.71,col)
+    block(x+.11*sin(i),y+k*(.81+.3*i),z,d*.69,.32*k,d,col)
+  }
   reserved.push([x,z,.56,.63])
 }
-for(const [x,z] of [[-11,4],[-11,1],[-8,6],[9,6],[11,4],[12,7],[-12,8],[-5,-5],[10,-5],[5,-8]]){
-  tree(x,ground(x,z),z,1.1+random()*.42,random()>.55)
+// Choupal das Concas, the beach and the picnic areas along the river.
+for(const s of [-1,1]){
+  for(let i=0;i<6;i++){
+    const x=s*(6.5+i*1.52),z=-11.55
+    const scale=.61+random()*.52
+    if(ground(round(x*2)/2,-11.5))poplar(x,ground(round(x*2)/2,-11.5),z,scale)
+  }
+  for(const z of [-8,-6,-1,1])poplar(s*(bank(z)+.36),.72,z,.46+random()*.28)
+}
+for(const x of [7.6,10.6,13.6]){
+  const z=-12.77
+  block(x,1.18,z,1.5,.088,.53,'#bf6834')
+  for(const f of [-1,1]){
+    block(x+.47*f,.72,z,.1,.49,.95,brown)
+    block(x,.99,z+.43*f,1.5,.07,.2,'#d47d37')
+  }
+}
+for(const x of [9,11.5,13]){
+  const z=shore(x)+.82
+  block(x,.26,z,.047,1.03,.047,cream)
+  for(let i=0;i<4;i++){
+    const width=1.28-i*.28
+    block(x,1.18+i*.087,z,width,.09,width,x===11.5?'#009bbf':'#ff6238')
+    block(x,1.19+i*.087,z,width+.02,.09,width*.35,cream)
+  }
+  block(x-.33,.287,z+.18,.32,.022,.86,'#fffadc')
+}
+// Granite blocks at the ends of the sand and grass under the poplars.
+for(const x of [6.4,7.2,14.4,15.2,16,16.8,17.6]){
+  for(let i=0;i<14;i++){
+    const z=shore(x)-.27+noise()*.82
+    const size=.12+noise()*.31
+    block(x+noise()*.8,0,z,size,size*.8,size*.8,shade('#928a83',.91+.52*noise()))
+  }
+}
+for(let i=0;i<110;i++){
+  const x=6+noise()*8,z=-13.6-noise()*.53
+  if(ground(round(x*2)/2,round(z*2)/2)!==.72)continue
+  block(x,.72,z,.054,.09+noise()*.2,.062,'#65932b')
+}
+for(let i=0;i<2450;i++){
+  const x=round(random()*62-31),z=round(random()*57-43),y=ground(x,z)
+  if(!y||!free(x,z)||z>farBank(x)&&((abs(z+10)<1.16&&abs(x)<21)||abs(x)<14.6&&z<5||abs(x)<13&&z>=5))continue
+  tree(x,y,z,.57+random()*.75,random()<.67)
+  reserved.push([x,z,.64,.68])
+}
+for(const [x,z] of [[-11,4],[-9.8,1],[-8,6],[9,6],[11,4],[12,7],[-12,8],[11,-5],[13,-6],[-13,0],[12,-2]]){
+  tree(x,ground(x,z),z,1.1+random()*.42,random()>.55 && abs(x)>11)
 }
 for(let i=0;i<190;i++){
   const x=round(random()*29-14),z=round(random()*19-12),y=ground(x,z)
-  if(!y||!free(x,z)||abs(z+3)<1.5)continue
+  if(!y||!free(x,z)||abs(z+3)<1.5||abs(z+10)<1.3)continue
   garden(x,y,z-.3)
 }
 // The station and loading docks.
@@ -378,27 +418,7 @@ person(-6.64,.88,3.54,'#3789e7',.56)
 person(8.27,.72,-5.09,'#ffce17',-.55)
 person(6.7,.88,3.83,'#e84433',-.72)
 
-// The railway crosses a stone viaduct with three stepped arches.
-const stone=['#dda574','#e1b080','#edbb88','#f7c997']
-for(let i=-108;i<=108;i++){
-  let x=i*.14
-  let u=abs(x-round(x/3.92)*3.92)
-  const gap=abs(x)<5.5?round(Math.sqrt(max(0,1.62**2-u*u))*12)/12:0
-  block(x,gap-.18,-3,.141,2.31-gap,1.21,pick(stone))
-  block(x,gap-.21,-3,.142,.31,1.27,'#b07554')
-  if(i%2===0)block(x,2.19,-3,.142,.09,1.16,brown)
-  if(i%4===0){
-    block(x,2.21,-2.36,.055,.39,.058,'#4e4650')
-    block(x,2.21,-3.64,.055,.39,.058,'#4e4650')
-  }
-  for(let j=0;j<7;j++){
-    if(i%3 || gap+.2*j>1.92)continue
-    block(x,gap+.2*j,-2.39,.13,.024,.024,'#b98261')
-  }
-}
-block(0,2.05,-3,31,.18,1.38,'#ffdda0')
-for(const z of [-2.36,-3.64])block(0,2.58,z,30.4,.046,.054,brown)
-for(const s of [-1,1])block(0,2.28,-3+s*.38,31,.09,.09,dark)
+
 const lanterns=[]
 function lampPost(x,y,z,height){
   block(x,y,z,.075,height,.075,dark)
@@ -410,9 +430,9 @@ function lampPost(x,y,z,height){
   lanterns.push([x,y+height+.18,z])
 }
 for(const side of [-1,1]){
-  for(const x of [1.96,5.88,9.8])lampPost(x*side,2.2,-2.36,.74)
+  for(const x of [1.8,5.4])lampPost(x*side,2.2,-2.36,.74)
   lampPost(5.04*side,.88,2.7,.89)
-  lampPost(4.8*side,ground(4.8,-7),-7,1.3)
+  lampPost(4.93*side,.72,-7.2,1.3)
 }
 // The lanterns bloom on the same staggered clock as the shop windows.
 const halos=new T.BufferGeometry()
@@ -439,51 +459,15 @@ const glow=new T.ShaderMaterial({
 const lightsOnBridge=new T.Points(halos,glow)
 scene.add(lightsOnBridge)
 batch()
-for(let i=-2;i<=1;i++){
-  const x=i*1.62
-  const c=i===1?'#e83317':i===0?gold:'#145db6'
-  block(x,.18,0,1.5,.16,.91,dark)
-  block(x,.34,0,1.46,.75,.9,c)
-  block(x,.48,0,1.465,.062,.924,cream)
-  block(x,1.09,0,1.54,.085,1,'#243359')
-  block(x,1.17,0,1.49,.056,.77,'#3f527b')
-  block(x,1.22,0,.6,.046,.33,'#697c94')
-  block(x-.76,.26,0,.16,.074,.4,dark)
-  for(let j=-1;j<2;j++){
-    block(x+.42*j,.65,0,.355,.355,.924,'#152c50')
-    block(x+.42*j,.69,0,.288,.287,.937,'#8bd6ef')
-    block(x+.42*j,.87,0,.289,.027,.946,'#fff2bf')
-  }
-}
-block(2.65,.32,0,.81,.49,.83,tile)
-block(2.65,.3,0,.89,.12,.87,'#7f1e2d')
-block(2.65,.81,0,.81,.075,.65,'#bf3322')
-for(const x of [2.41,2.88])block(x,.4,0,.063,.49,.84,gold)
-block(2.78,.76,0,.23,.49,.23,dark)
-block(2.78,1.23,0,.32,.1,.34,dark)
-block(3.08,.54,0,.09,.21,.23,'#ffe976',0,true)
-block(3.11,.22,0,.21,.115,1,'#23304e')
-const train=moving()
-const wheels=[]
-for(const x of [-3.67,-2.81,-2.05,-1.19,-.43,.43,1.19,2.05,2.74]){
-  for(let j=0;j<3;j++){
-    const span=j===1?.289:.213
-    block(0,j*.096-.144,0,span,.097,1.01,'#162447')
-  }
-  block(0,-.037,0,.074,.074,1.051,'#c7def3')
-  block(.073,-.015,0,.093,.03,1.055,gold)
-  const wheel=moving()
-  wheel.position.set(x,.145,0)
-  train.add(wheel)
-  wheels.push(wheel)
-}
+// A small delivery van travels over the road bridge, behind the footbridge.
+block(0,.15,0,1.48,.21,.6,'#dd5027')
+block(-.24,.36,0,1.02,.57,.6,cream)
+block(.48,.36,0,.43,.42,.59,gold)
+block(.51,.52,0,.42,.2,.6,'#377996')
+for(const x of [-.49,.46])block(x,0,0,.27,.25,.64,dark)
+for(const s of [-1,1])block(.75,.27,s*.2,.04,.12,.1,'#ffef9d',0,true)
+const van=moving()
 
-const puffs=[]
-for(let i=0;i<14;i++){
-  block(0,0,0,.29,.26,.24,'#fff9e7')
-  block(.1,.072,.036,.159,.248,.18,'#fff7dd')
-  puffs.push(moving())
-}
 // The water shader snaps waves to a fine pixel grid in world space so the
 // ripples stay attached to the river while the camera moves.
 const water=new T.ShaderMaterial({
@@ -508,14 +492,17 @@ const water=new T.ShaderMaterial({
     void main(){
       vec2 uv=floor(pos.xz*22.)/22.;
       float t=clock;
-      float bank=3.4+max(0.,uv.y+2.)*.49+.42*cos(uv.y*.7);
-      float depth=bank-abs(uv.x);
+      float bank=4.45+.32*cos(.57*uv.y)+.46*max(0.,uv.y-1.)+.38*max(0.,-uv.y-10.);
+      float douro=-14.-.15*uv.x+1.1*sin(.45*uv.x)-uv.y;
+      float farShore=uv.y+31.+.26*uv.x-1.4*sin(.35*uv.x);
+      float depth=min(farShore,max(douro,bank-abs(uv.x)));
       float phase=sin(uv.y*4.-t*1.4+uv.x)+sin(uv.x*3.+t*.65+uv.y);
       float bands=hash(floor((uv-vec2(.07,.31)*t)*vec2(2.,11.)));
       float waves=phase*.28+bands;
       vec3 col=mix(vec3(.015,.51,.79),vec3(.07,.84,.86),.56+.145*floor(waves*2.));
       col=mix(col,vec3(.22,.91,.84),.8*(1.-smoothstep(.0,1.15,depth+waves*.19)));
-      float bridge=abs(uv.y+3.)+.09*phase;
+      col=mix(col,vec3(.025,.43,.77),.48*smoothstep(-1.,4.,douro));
+      float bridge=min(abs(uv.y+3.),abs(uv.y+10.))+.09*phase;
       col*=.73+.27*smoothstep(.35,1.2,bridge);
       float glint=step(1.11,hash(floor(uv*vec2(3.5,23.)))+.17*sin(phase*4.+uv.y*6.-t*2.));
       vec2 boat=mat2(cos(heading),sin(heading),-sin(heading),cos(heading))*(uv-vessel);
@@ -530,7 +517,7 @@ const water=new T.ShaderMaterial({
       gl_FragColor=vec4(col,1.);
     }`
 })
-const river=new T.Mesh(new T.PlaneGeometry(64,78),water)
+const river=new T.Mesh(new T.PlaneGeometry(114,78),water)
 river.rotation.x=-PI/2
 river.position.z=-15
 scene.add(river)
@@ -549,6 +536,30 @@ for(const s of [-1,1]){
 crate(-.44,.38,0)
 const boat=moving()
 
+// Square sail, casks and raised stern of a Douro rabelo.
+for(let i=-12;i<=12;i++){
+  const end=max(0,abs(i)-7)
+  const width=1.05-end*.156
+  block(i*.18,.04,0,.181,.35+.07*end,width,'#583727')
+  block(i*.18,.39+.07*end,0,.181,.08,width,'#efaa43')
+}
+for(let j=-2;j<3;j++){
+  const x=j*.48
+  for(let i=0;i<5;i++){
+    const w=.45-.04*abs(i-2)
+    block(x,.45+i*.087,0,w,.088,.78,i%2?dark:'#b9672b')
+  }
+}
+block(0,.43,0,.077,3.52,.077,brown)
+block(-.24,3.63,0,.49,.28,.05,tile)
+block(0,3.25,0,2.69,.06,.076,brown)
+for(let i=0;i<17;i++){
+  const w=2.14+i*.018
+  block(.21*sin(i*.19),1.22+i*.12,.07,w,.121,.07,i%4===0?'#ead6a4':cream)
+}
+const rabelo=moving()
+
+
 // A low rail follows each quay. Citrus trees and flowers frame the river.
 for(const s of [-1,1]){
   for(let i=0;i<4;i++){
@@ -559,10 +570,7 @@ for(const s of [-1,1]){
     block(x,y,z,.12,.58,.12,brown)
     block(x+s*.23,y+.35,z+.48,.1,.115,1.2,'#de8737',s*.46)
   }
-  for(const z of [-18,-14,-9,-6,-2,0,1]){
-    const x=(Math.ceil(bank(z))+.16)*s
-    if(z!==-6)tree(x,ground(x,z),z,.55+random()*.2,true)
-  }
+
   for(let z=0;z<6;z++)for(let i=0;i<4;i++){
     const x=(7.5+i*.64)*s
     if(z<4&&i<3)continue
@@ -610,12 +618,12 @@ const air=balloon('#f5391a','#fff3c9'), air2=balloon('#0075da','#ffcb17')
 for(let j=0;j<3;j++){
   const x0=[-37,33,1][j]
   for(let i=0;i<55;i++){
-    const x=x0+(random()-.5)*53,z=-30-random()*45
-    const peak=7+random()*12-8*exp(-x*x/240)
+    const x=x0+(random()-.5)*53,z=-43-random()*45
+    const peak=6+random()*10-8*exp(-x*x/420)
     const w=4+random()*9
     for(let h=0;h<peak;h+=.65){
       const size=w*(1-.86*h/peak)
-      block(x,h,z,size,.66,size,h>peak-3&&peak>16?'#d8f6ff':pick(['#398b98','#418399','#328c87']))
+      block(x,h,z,size,.66,size,pick(['#398b98','#418399','#328c87']))
     }
   }
 }
@@ -656,14 +664,14 @@ const birds=Array.from({length:6},()=>{
 })
 
 const views=[
-  [[0,10.5,23],[0,5.25,-3]],
+  [[-3,12.4,22],[0,6.2,-3]],
   [[-1.6,4.4,8.2],[-6.58,2,1.85]],
   [[5.17,5.25,-3.47],[6.88,1.43,-5.34]],
   [[1.12,4.6,9.52],[7.6,1.73,2.52]],
   [[-4.9,6.6,9.7],[.3,1.33,-2.16]],
   [[2,13,22],[0,4.12,-4]]
 ]
-// Each leg has its own turning point. Lift clear of the viaduct on the
+// Each leg has its own turning point. Lift clear of the footbridge on the
 // way to the warehouse, then swing back downstream along the right bank.
 const bends=[
   [[-2.7,1.1,.6],[-1.3,-1,0]],
@@ -672,19 +680,56 @@ const bends=[
   [[.27,1.8,1.94],[.32,.46,.85]],
   [[-2.4,1.4,0],[.5,.4,-1]]
 ]
-const desktopStart=views[0],portraitStart=[[4.8,13.3,30],[-1.2,6.4,-3]]
+const desktopStart=views[0],portraitStart=[[-4,14.4,33],[-2.25,6.8,-3]]
+// The separate village tour flies between the same models as the story.
+// Start a new arc from the actual pose, even when interrupted mid-flight.
+const villageViews=[
+  [[-3.7,5.65,7.9],[0,1.53,-3]],
+  [[4.74,7.87,-2.14],[-9.32,3.88,-6.34]],
+  [[4.12,4.42,.3],[9.24,1.73,-3]],
+  [[3.3,4.48,-21.5],[10.78,.52,-15.86]]
+]
 const focus=new T.Vector3()
+const fromEye=new T.Vector3(),fromFocus=new T.Vector3()
+let place,travel=1
+function villageCamera(dt,paused,portrait){
+  const next=document.body.dataset.place
+  if(next!==place){
+    place=next
+    travel=0
+    fromEye.copy(camera.position)
+    fromFocus.copy(focus)
+  }
+  if(place===undefined&&travel===1)return false
+  travel=paused?1:min(1,travel+dt*.75)
+  const [eye,aim]=place===undefined?views[0]:villageViews[place]
+  const u=smooth(0,1,travel)
+  const arc=4*u*(1-u)
+  const distance=portrait&&place!==undefined?[2.15,1.18,1.88,1.43][place]:1
+  for(let i=0;i<3;i++){
+    camera.position.setComponent(i,mix(fromEye.getComponent(i),mix(aim[i],eye[i],distance),u))
+    focus.setComponent(i,mix(fromFocus.getComponent(i),aim[i],u))
+  }
+  camera.position.y+=arc*6
+  camera.position.z+=arc*3.4
+  focus.y+=arc*1.3
+  camera.lookAt(focus)
+  return true
+}
 function frameCamera(progress,dt,paused){
   const i=min(4,floor(progress))
   const t=smooth(0,1,progress-i)
   const curve=t*(1-t)*4
   const portrait=camera.aspect<.86
   views[0]=portrait?portraitStart:desktopStart
+  if(progress<.5&&villageCamera(dt,paused,portrait))return
+  place=undefined
+  travel=1
   for(const [key,vector] of [[0,camera.position],[1,focus]]){
     const start=views[i][key],end=views[i+1][key]
     for(let n=0;n<3;n++)vector.setComponent(n,mix(start[n],end[n],t)+curve*bends[i][key][n])
   }
-  if(portrait)focus.x+=.6*(1-smooth(0,1,abs(progress-2)))
+  if(portrait)focus.x+=-1.01*(1-smooth(0,1,abs(progress-1)))+.6*(1-smooth(0,1,abs(progress-2)))
   const station=min(1,smooth(0,1,progress),1-smooth(4,5,progress))
   const truck=sin(PI*t)*.045*(i%2?1:-1)
   drift+=((paused?0:drag)-drift)*(1-exp(-dt*5))
@@ -707,8 +752,8 @@ const daySky=new T.Color('#fffaff'),nightSky=new T.Color('#7292ff')
 const dayFog=new T.Color('#a2e3ff'),nightFog=new T.Color('#42428a')
 // Only update window instances at sunset, leaving static terrain on the GPU.
 const windows=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),panes.length)
-panes.forEach(({x,y,z,w,h,d},i)=>{
-  const matrix=new T.Matrix4().makeScale(w,h,d)
+panes.forEach(({x,y,z,w,h,d,rot},i)=>{
+  const matrix=new T.Matrix4().makeRotationY(rot).scale(new T.Vector3(w,h,d))
   windows.setMatrixAt(i,matrix.setPosition(x,y,z))
   panes[i].delay=noise()*.3
 })
@@ -739,9 +784,9 @@ function lights(){
   })
   windows.instanceColor.needsUpdate=true
 }
-let trainX=-.65,trainVelocity=1.05,staged=false
+
 const positions=[[-6.6,2.24,3.54],[7,1.96,-4.94],[6.7,2.32,4.19]]
-function animateTown(p,dt,paused){
+function animateTown(p){
   const time=elapsed
   markers.forEach((sign,index)=>{
     const at=positions[index]
@@ -761,51 +806,32 @@ function animateTown(p,dt,paused){
     arms[hand].rotation.x=-.35*wave
     arms[hand].rotation.z=(hand?1:-1)*(.12+pop*1.82+wave*.58)
   })
-  // Slow as the train reaches the station. Cross the viaduct in one
-  // direction, wrapping only beyond both ends of the visible track.
-  // The train enters from the west. Stage the next delivery while
-  // the camera faces the dispatcher and the west track is out of view.
-  const choice=document.body.dataset.choice
-  if(!paused&&p>2.78&&p<3.26&&!staged){
-    trainX=-4.6
-    trainVelocity=0
-    staged=true
-  }
-  if(p<2.6||p>4.8)staged=false
-  if(!paused){
-    let targetSpeed=1.28
-    if(staged){
-      const loading=smooth(3.13,3.8,p)
-      const stop=choice==='partial'?2.65:choice==='wait'?.55:-.95
-      targetSpeed=loading*min(3.2,max(0,(stop-trainX)*.87))
-    }
-    trainVelocity+=(targetSpeed-trainVelocity)*(1-exp(-dt*4.6))
-    trainX+=dt*trainVelocity
-    if(trainX>19)trainX=-19
-  }
-  const x=paused?(choice==='partial'?.52:-.65):trainX
-  train.position.set(x,2.37,-3)
-  wheels.forEach(w=>w.rotation.z=-x/.145)
-  puffs.forEach((item,j)=>{
-    const u=(time*.48+j/puffs.length)%1
-    item.position.set(x+2.78-u*(trainVelocity+.65)+.18*sin(u*7+time*2),3.7+u*1.94,-3+.11*sin(time+u*9))
-    item.scale.setScalar((.35+u*1.45)*(1-smooth(.58,1,u)))
-    item.rotation.y=time*.44+j*.67
-  })
-  windmills.forEach((rotor,i)=>rotor.rotation.z=time*(.51+i*.12)+.14*sin(time*.8))
+  const x=(time*2.35+13)%40-20
+  van.position.set(x,2.515-max(0,abs(x)-12.5)*.204,-9.6)
+  van.rotation.z=abs(x)>12.5?-.2*Math.sign(x):0
+  const passage=.051*time+.07
+  const sailingX=25*sin(passage)
+  rabelo.position.set(sailingX,.042*sin(time*1.83),-24.6-.18*sailingX-2.2*cos(passage))
+  rabelo.rotation.y=Math.atan2(4.5*cos(passage)-2.2*sin(passage),25*cos(passage))
+  rabelo.rotation.x=.06*sin(time*1.57)
   const arc=time*.246+.72
-  const boatX=3.16*sin(arc), boatZ=1.53+1.42*cos(arc)
+  const delivery=smooth(3.05,3.96,p)*(1-smooth(4.1,5,p))
+  const choice=document.body.dataset.choice
+  const berth=choice==='partial'?2.4:choice==='wait'?-1.4:3.74
+  const boatX=mix(3.49*sin(arc),berth,delivery),boatZ=mix(1.53+1.42*cos(arc),.88,delivery)
+  const heading=Math.atan2(1.42*sin(arc),3.49*cos(arc))
+  const turn=Math.atan2(sin(.29-heading),cos(.29-heading))
   boat.position.set(boatX,.032*sin(time*2.33),boatZ)
-  boat.rotation.set(.044*sin(time*1.87),Math.atan2(1.42*sin(arc),3.16*cos(arc)),.035*sin(time*2.23))
+  boat.rotation.set(.044*sin(time*1.87),heading+turn*delivery,.035*sin(time*2.23))
   water.uniforms.heading.value=boat.rotation.y
   water.uniforms.clock.value=time
   water.uniforms.vessel.value.set(boatX,boatZ)
   const aspect=min(2,camera.aspect),mobile=aspect<.86
-  air.position.set((mobile?-2-12.6*aspect:-10.32*aspect)+.56*sin(time*.34),(mobile?9.6:10.4)+sin(time*.66)*.34,-9+sin(time*.23)*.46)
+  air.position.set((mobile?-2-12.6*aspect:-9.17*aspect)+.56*sin(time*.34),(mobile?10.3:11.2)+sin(time*.66)*.34,-9+sin(time*.23)*.46)
   air.scale.setScalar(mobile?.56:1)
   air.rotation.y=.21*sin(time*.33)
   air.rotation.z=.055*sin(time*.76)
-  air2.position.set((mobile?-4+16.9*aspect:13.8*aspect)+.7*cos(time*.26),(mobile?7.4:11)+cos(time*.38)*.44,-24)
+  air2.position.set((mobile?-4+16.9*aspect:16*aspect)+.7*cos(time*.26),(mobile?8.3:11)+cos(time*.38)*.44,-24)
   air2.scale.setScalar(.74)
   air2.rotation.z=.06*cos(time*.43)
   clouds.position.x=sin(time*.06)*5
@@ -839,7 +865,7 @@ function render(now){
   dusk=paused?duskTarget:dusk+Math.sign(duskTarget-dusk)*min(abs(duskTarget-dusk),dt/1.65)
   lights()
   frameCamera(progress,dt,paused)
-  animateTown(progress,dt,paused)
+  animateTown(progress)
   renderer.render(scene,camera)
   if(!canvas.classList.contains('ready'))canvas.classList.add('ready')
 }

@@ -4,9 +4,11 @@ const t=(pt,english)=>en?english:pt
 document.documentElement.lang=en?'en':'pt-PT'
 if(en){
   document.title='2Rivr — Custom software and AI integration | Rivr Valley'
-  $('meta[name="description"]').content='Explore Rivr Valley and discover how 2Rivr builds custom software and integrates AI into everyday workflows.'
+  $('meta[name="description"]').content='Explore Pedorido in Rivr Valley and discover how 2Rivr builds custom software and integrates AI into everyday workflows.'
 }
 const icons={
+ pin:'M5 0h6v1h2v2h1v5h-1v2h-2v2h-1v2H9v2H7v-2H6v-2H5v-2H3V8H2V3h1V1h2zM6 4v4h4V4z',
+ next:'M4 1h3v2h2v2h2v2h2v2h-2v2H9v2H7v2H4v-3h2v-2h2V6H6V4H4z',
  down:'M1 1h3v2h2v2h4V3h2V1h3v4h-2v2h-2v1H5V7H3V5H1zm0 7h3v2h2v2h4v-2h2V8h3v4h-2v2h-2v1H5v-1H3v-2H1z',
  close:'M2 1h2v2h2v2h4V3h2V1h2v4h-2v2h-2v2h2v2h2v4h-2v-2h-2v-2H6v2H4v2H2v-4h2V9h2V7H4V5H2z',
  letter:'M0 2h16v12H0zm2 3v7h12V5h-2v2h-2v2H6V7H4V5zm3-1v1h2v2h2V5h2V4z',
@@ -76,6 +78,7 @@ function cancelFlight(){
 }
 for(const type of ['wheel','touchstart','keydown'])addEventListener(type,cancelFlight,{passive:true})
 function go(n){
+  leaveVillage()
   $('dialog').close()
   if(!n){partial=null;delete document.body.dataset.choice}
   cancelFlight()
@@ -152,7 +155,48 @@ function scrollUpdate(){
   document.body.classList.toggle('between',inFlight && leaving && !paused())
   if(n!==current)chapter(n)
 }
-addEventListener('scroll',scrollUpdate)
+// The local tour never changes the scroll position or the order simulation.
+const places=[
+ ['Ponte Velha',t('A ponte de ferro liga as duas margens do Arda.','The iron bridge connects the two banks of the Arda.')],
+ [t('Igreja de Santa Eulália','Santa Eulália Church'),t('Do adro vê-se a foz do Arda, junto ao Douro.','The churchyard overlooks the mouth of the Arda.')],
+ [t('Locomotiva Pedorido','Pedorido locomotive'),t('Uma memória do transporte de carvão das minas do Pejão.','A reminder of the trains that carried coal from the Pejão mines.')],
+ ['Praia dos Tesos',t('À sombra do Choupal das Concas, na margem do Douro.','On the Douro, in the shade of the poplars at Choupal das Concas.')]
+]
+const visit=$('#visit')
+$('#village').ariaLabel=t('Visitar Pedorido, Castelo de Paiva','Tour Pedorido, Castelo de Paiva')
+$('#previousView').ariaLabel=t('Vista anterior','Previous view')
+$('#nextView').ariaLabel=t('Vista seguinte','Next view')
+$('#exitVisit').ariaLabel=t('Voltar ao vale','Back to the valley')
+function visitPlace(index){
+  const n=(index+places.length)%places.length
+  const [name,info]=places[n]
+  document.body.dataset.place=n
+  $('#visit div').innerHTML=`<small>Pedorido · ${n+1}/${places.length}</small><h2>${name}</h2><p>${info}</p>`
+  visit.hidden=false
+  $('#cover').hidden=$('#start').hidden=true
+}
+function leaveVillage(){
+  if(visit.hidden)return
+  visit.hidden=true
+  delete document.body.dataset.place
+  $('#cover').hidden=$('#start').hidden=current!==0
+  if(!current)$('#village').focus({preventScroll:true})
+}
+$('#village').onclick=()=>{
+  cancelFlight()
+  visitPlace(0)
+  $('#nextView').focus({preventScroll:true})
+}
+$('#nextView').onclick=()=>visitPlace(Number(document.body.dataset.place)+1)
+$('#previousView').onclick=()=>visitPlace(Number(document.body.dataset.place)-1)
+$('#exitVisit').onclick=leaveVillage
+addEventListener('keydown',e=>{
+  if(visit.hidden||$('dialog').open)return
+  if(e.key==='Escape')leaveVillage()
+  if(e.key==='ArrowRight')$('#nextView').click()
+  if(e.key==='ArrowLeft')$('#previousView').click()
+})
+addEventListener('scroll',()=>{leaveVillage();scrollUpdate()})
 addEventListener('resize',scrollUpdate)
 scrollUpdate()
 document.addEventListener('click',e=>{
@@ -171,6 +215,7 @@ $('#begin').onclick=()=>go(1)
 $('#map').onclick=()=>show('map')
 $('#close').onclick=()=>$('dialog').close()
 function show(kind){
+ leaveVillage()
  const map=kind==='map'
  $('#contents').innerHTML=map?`<h2>${labels.map}</h2>${names.map((name,i)=>`<button data-go="${i}" class="place"><b>0${i}</b>${name}</button>`).join('')}<button class="key" id="pause"></button>`:
  `<small>2Rivr · Portugal</small><h2>${labels.talk}</h2><p>${t('Criamos software à medida e integramos IA nos processos da sua empresa. Conte-nos o que gostaria de simplificar.','We build custom software and integrate AI into your existing processes. Tell us what you’d like to simplify.')}</p>
