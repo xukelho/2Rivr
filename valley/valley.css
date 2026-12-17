@@ -25,7 +25,7 @@ header>*,footer>*{pointer-events:auto}
 .key svg{display:block;width:22px;height:22px;fill:currentColor}
 #light,#audio,#close{width:50px;padding:0}
 #lang{padding-inline:13px;font-size:16px;gap:8px}
-#map{margin-right:auto}
+#light{margin-left:auto}
 #map svg{width:26px;height:26px}
 #cover{position:fixed;top:clamp(110px,14vh,200px);left:0;right:0;text-align:center;pointer-events:none}
 h1{font-size:0;margin:0 auto;width:min(61vw,96vh,1150px)}
@@ -87,7 +87,7 @@ body:has(dialog[open]){overflow:hidden}
   header{top:10px}footer{bottom:13px}
   #home img{width:84px}
   .key,#begin{height:42px;font-size:15px;padding-inline:12px}
-  #cover{top:15vh}h1{width:85vh}
+  #cover{top:15vh}h1{width:min(94vw,85vh)}
   article{padding:18px;max-height:calc(100dvh - 144px);bottom:74px;transform:none;left:3%;top:auto;width:min(450px,70vw)}
   #start{bottom:6vh}
 }
@@ -120,11 +120,10 @@ dialog[open]{animation:open-dialog .26s cubic-bezier(.16,.88,.33,1.12)}
 .paused *{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-#village{position:absolute;bottom:calc(100% + 1.6vh);left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;pointer-events:auto;background:var(--ink);color:var(--cream);padding:8px 13px;border-radius:20px;font:700 14px Space,Arial,sans-serif;transition:background .2s}
-#village:hover{background:#1d497b}
-#village svg{height:16px;width:16px;fill:var(--gold);display:block;margin-right:6px}
-#village [data-icon=next] svg{width:12px;margin:0 0 0 7px;fill:currentColor}
-.parish{white-space:pre}
+#village{gap:9px;padding:0 13px 0 10px;white-space:nowrap}
+#village>svg{width:34px;height:30px}
+#village [data-icon] svg{width:14px;height:14px}
+#village:hover [data-icon]{transform:translateX(2px)}
 .still #village,.between #village{display:none}
 #visit{position:fixed;left:50%;transform:translateX(-50%);bottom:5vh;display:flex;gap:20px;align-items:center;text-align:center;padding:17px 19px;background:var(--cream);border:4px solid var(--ink);box-shadow:0 6px var(--ink),inset 0 -5px #e4dbbf;border-radius:18px;width:min(580px,60vw)}
 #visit div{flex:1}
@@ -133,25 +132,42 @@ dialog[open]{animation:open-dialog .26s cubic-bezier(.16,.88,.33,1.12)}
 #visit .key{width:44px;height:44px;padding:0}
 #previousView svg{transform:rotate(180deg)}
 #exitVisit{position:absolute;right:-15px;top:-24px}
+@media (max-width:1080px){
+  #village{gap:6px;padding:0 10px}
+  #village>svg{width:28px;height:26px}
+  #village [data-icon]{display:none}
+}
+@media (max-width:980px){
+  #map{width:50px;padding:0}
+  #map span:last-child{display:none}
+}
 @media (max-width:920px){
   #visit{width:min(90vw,540px);bottom:104px;gap:9px;padding:10px 9px}
   #visit .key{width:37px;height:37px}
   #visit p{font-size:13px}
-  #village{font-size:13px;padding:6px 11px}
 }
 @media (max-width:720px),(max-height:730px){
-  #village{bottom:calc(100% + 8px)}
-  .parish{display:none}
-  #cover{top:max(125px,17svh)}
+  #cover{top:max(100px,15svh)}
 }
 @media(max-height:600px){
   #cover{top:18vh}
-  #village{bottom:calc(100% + 3px);padding:4px 8px;font-size:12px}
+  #village{font-size:13px;padding-inline:8px}
   #visit{bottom:12px;width:56vw}
   #visit p{display:none}
   #visit h2{font-size:17px}
 }
-@media(max-height:480px) and (max-width:560px){
-  #village{bottom:auto;top:100%;margin-top:5px}
-  #cover{top:22vh}
+@media(max-width:850px) and (min-height:601px){
+  #start{bottom:max(116px,16svh)}
+}
+@media(max-height:600px) and (max-width:780px){
+  #start{bottom:74px}
+}
+@media(max-height:600px){
+  #cover p{margin-top:6px}
+}
+@media(max-width:620px){
+  #map{width:43px}
+}
+@media(max-width:350px){
+  #village{padding-inline:6px;font-size:13px;gap:4px}
 }

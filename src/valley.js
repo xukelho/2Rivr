@@ -216,7 +216,8 @@ function crate(x,y,z){
 
 // Looking north from the Arda, the Douro cuts diagonally across the valley.
 const cell=.5, riser=.23
-const bank=z=>4.45+.32*cos(.57*z)+.46*max(0,z-1)+.38*max(0,-z-10)
+const bank=z=>4.45+.32*cos(.57*z)+.46*max(0,min(z,7)-1)+.38*max(0,-z-10)
+const channel=z=>smooth(7,22,z)*4.5*sin((z-9)*.26)
 const shore=x=>-14-.15*x+1.1*sin(x*.45)
 const farBank=x=>-31-.26*x+1.4*sin(x*.35)
 function ground(x,z){
@@ -226,9 +227,10 @@ function ground(x,z){
   }
   if(z<=shore(x))return 0
   if(z<shore(x)+1.6&&x>6&&x<15)return .28
-  const offset=abs(x)-bank(z)
+  const offset=abs(x-channel(z))-bank(z)
   if(offset<0)return 0
-  const slope=max(0,abs(x)-13)*(.67+.17*sin(z*.58))+max(0,z-5)*.49
+  const ridge=max(0,abs(x)-13)*(.67+.17*sin(z*.58))+max(0,z-5)*.49
+  const slope=min(ridge,6+.97*cos(x*.49)+sin(z*.42),.5+offset*.74)
   return .72+floor(slope*2)*riser
 }
 // Emit just the exposed faces of the half-unit terrain instead of thousands
@@ -246,15 +248,15 @@ function landscape(){
     }
   }
   const r=cell/2
-  for(let x=-42;x<=42;x+=cell)for(let z=-44;z<24;z+=cell){
+  for(let x=-42;x<=42;x+=cell)for(let z=-44;z<46;z+=cell){
     const y=ground(x,z)
     if(!y)continue
     const corners=[[x-r,y,z-r],[x-r,y,z+r],[x+r,y,z+r],[x+r,y,z-r]]
     const adjacent=[ground(x-cell,z),ground(x,z+cell),ground(x+cell,z),ground(x,z-cell)]
     const occlusion=adjacent.map((v,k)=>v>y||adjacent[(k+3)%4]>y?.72:1)
     const far=z<=farBank(x)
-    const path=!far&&y===.72&&(abs(z+3)<1.17 || (abs(x)-bank(z)<1.05&&z<4) || (abs(x)<9.5 && z>=-1.6 && z<=3 && abs(x)>6))
-    const turf=far?'#6da448':y===.28?'#ffdc8c':path?'#e4c487':abs(x)-bank(z)<.58?'#abd746':'#91c83b'
+    const path=!far&&z<6&&y===.72&&(abs(z+3)<1.17 || (abs(x)-bank(z)<1.05&&z<4) || (abs(x)<9.5 && z>=-1.6 && z<=3 && abs(x)>6))
+    const turf=far?'#6da448':y===.28?'#ffdc8c':path?'#e4c487':abs(x-channel(z))-bank(z)<.58?'#abd746':'#91c83b'
     quad(...corners,shade(turf,.91+.19*noise()),occlusion)
     adjacent.forEach((level,k)=>{
       if(level>=y)return
@@ -355,6 +357,18 @@ for(let i=0;i<190;i++){
   const x=round(random()*29-14),z=round(random()*19-12),y=ground(x,z)
   if(!y||!free(x,z)||abs(z+3)<1.5||abs(z+10)<1.3)continue
   garden(x,y,z-.3)
+}
+// The orbit also looks upstream, beyond the original street façades.
+for(const [x,z] of [[-13,8],[13,9],[-17,11],[16,12],[-12,14],[18,16],[-16,18],[-13,21],[14,23]]){
+  const y=ground(x,z)
+  block(x,0,z,2.42,y,2.04,'#ae805e')
+  house(x,y,z,2.32,1.73,2,cream,tile)
+}
+for(let i=0;i<1300;i++){
+  const x=round(random()*74-37),z=round(random()*30+13),y=ground(x,z)
+  if(!y||!free(x,z))continue
+  tree(x,y,z,.6+random()*.72,random()<.86)
+  reserved.push([x,z,.85,.85])
 }
 // The station and loading docks.
 for(const s of [-1,1]){
@@ -492,10 +506,11 @@ const water=new T.ShaderMaterial({
     void main(){
       vec2 uv=floor(pos.xz*22.)/22.;
       float t=clock;
-      float bank=4.45+.32*cos(.57*uv.y)+.46*max(0.,uv.y-1.)+.38*max(0.,-uv.y-10.);
+      float bank=4.45+.32*cos(.57*uv.y)+.46*max(0.,min(uv.y,7.)-1.)+.38*max(0.,-uv.y-10.);
       float douro=-14.-.15*uv.x+1.1*sin(.45*uv.x)-uv.y;
       float farShore=uv.y+31.+.26*uv.x-1.4*sin(.35*uv.x);
-      float depth=min(farShore,max(douro,bank-abs(uv.x)));
+      float channel=smoothstep(7.,22.,uv.y)*4.5*sin((uv.y-9.)*.26);
+      float depth=min(farShore,max(douro,bank-abs(uv.x-channel)));
       float phase=sin(uv.y*4.-t*1.4+uv.x)+sin(uv.x*3.+t*.65+uv.y);
       float bands=hash(floor((uv-vec2(.07,.31)*t)*vec2(2.,11.)));
       float waves=phase*.28+bands;
@@ -517,9 +532,9 @@ const water=new T.ShaderMaterial({
       gl_FragColor=vec4(col,1.);
     }`
 })
-const river=new T.Mesh(new T.PlaneGeometry(114,78),water)
+const river=new T.Mesh(new T.PlaneGeometry(140,140),water)
 river.rotation.x=-PI/2
-river.position.z=-15
+river.position.z=0
 scene.add(river)
 for(let i=0;i<4;i++){
   block(0,.025+i*.072,0,1.54+i*.12,.073,.59+i*.068,i===3?'#e73825':'#1d3265')
@@ -615,16 +630,17 @@ function balloon(c1,c2){
   return moving()
 }
 const air=balloon('#f5391a','#fff3c9'), air2=balloon('#0075da','#ffcb17')
-for(let j=0;j<3;j++){
-  const x0=[-37,33,1][j]
-  for(let i=0;i<55;i++){
-    const x=x0+(random()-.5)*53,z=-43-random()*45
-    const peak=6+random()*10-8*exp(-x*x/420)
-    const w=4+random()*9
-    for(let h=0;h<peak;h+=.65){
-      const size=w*(1-.86*h/peak)
-      block(x,h,z,size,.66,size,pick(['#398b98','#418399','#328c87']))
-    }
+// Two continuous belts of stepped hills keep the horizon closed for 360°.
+for(let i=0;i<180;i++){
+  const angle=i*PI/45+(i>=90?.035:0)+random()*.03
+  const radius=(i<90?53:67)+random()*6
+  const x=radius*sin(angle),z=radius*cos(angle)
+  const peak=6+random()*5+(i<90?0:4)+2.4*sin(angle*7)-4*exp(-x*x/330)
+  const width=12+random()*6
+  const color=pick(['#398b98','#418399','#328c87'])
+  for(let h=0;h<peak;h+=.65){
+    const size=width*(1-.86*h/peak)
+    block(x,h,z,size,.66,size,color)
   }
 }
 batch(scene,false)
@@ -680,7 +696,39 @@ const bends=[
   [[.27,1.8,1.94],[.32,.46,.85]],
   [[-2.4,1.4,0],[.5,.4,-1]]
 ]
+// Rotate the opening shot around Ponte Velha. The hillside views need
+// more clearance than the river view, especially in portrait orientation.
 const desktopStart=views[0],portraitStart=[[-4,14.4,33],[-2.25,6.8,-3]]
+const orbitView=[[0,0,0],[0,0,0]]
+let azimuth=0
+function openingView(portrait){
+  const [eye,aim]=portrait?portraitStart:desktopStart
+  const [position,target]=orbitView
+  const c=cos(azimuth),s=sin(azimuth)
+  const lift=s*s*(portrait?8.8:6.7)+(1-c)*1.24
+  position[0]=eye[0]*c+(eye[2]+3)*s
+  position[1]=eye[1]+lift
+  position[2]=(eye[2]+3)*c-eye[0]*s-3
+  target[0]=aim[0]*c
+  target[1]=aim[1]+lift*.24
+  target[2]=-3-aim[0]*s
+  return orbitView
+}
+
+// Restart from the rendered pose, independent of the scroll interpolation.
+const returnEye=new T.Vector3(),returnRotation=new T.Quaternion()
+let returning=1,returnFov=48
+addEventListener('valley-home',()=>{
+  returnEye.copy(camera.position)
+  returnRotation.copy(camera.quaternion)
+  returnFov=camera.fov
+  returning=progress>.001||place!==undefined||travel<1||azimuth!==0?0:1
+  progress=0
+  place=undefined
+  travel=1
+  azimuth=0
+  if(renderer)wake()
+})
 // The separate village tour flies between the same models as the story.
 // Start a new arc from the actual pose, even when interrupted mid-flight.
 const villageViews=[
@@ -721,13 +769,32 @@ function frameCamera(progress,dt,paused){
   const t=smooth(0,1,progress-i)
   const curve=t*(1-t)*4
   const portrait=camera.aspect<.86
-  views[0]=portrait?portraitStart:desktopStart
+  if(progress>0||document.body.dataset.place!==undefined)returning=1
+  if(!paused&&progress===0&&document.body.dataset.place===undefined&&travel===1&&returning===1){
+    azimuth=(azimuth+dt*PI/47)%(2*PI)
+  }
+  if(progress===0){
+    const degrees=String(round(Math.acos(cos(azimuth))*180/PI))
+    if(canvas.dataset.turn!==degrees)canvas.dataset.turn=degrees
+  }
+  views[0]=openingView(portrait)
   if(progress<.5&&villageCamera(dt,paused,portrait))return
   place=undefined
   travel=1
   for(const [key,vector] of [[0,camera.position],[1,focus]]){
     const start=views[i][key],end=views[i+1][key]
     for(let n=0;n<3;n++)vector.setComponent(n,mix(start[n],end[n],t)+curve*bends[i][key][n])
+  }
+  // Turn toward the first shop along the shorter arc instead of
+  // cutting through the buildings from the far side of the village.
+  if(i===0&&t>0&&azimuth){
+    const [eye,aim]=portrait?portraitStart:desktopStart
+    const angle=Math.atan2(sin(azimuth),cos(azimuth))*(1-t)
+    const offset=n=>mix(eye[n]-aim[n],views[1][0][n]-views[1][1][n],t)
+      +curve*(bends[0][0][n]-bends[0][1][n])
+    const x=offset(0),z=offset(2)
+    camera.position.x=focus.x+x*cos(angle)+z*sin(angle)
+    camera.position.z=focus.z+z*cos(angle)-x*sin(angle)
   }
   if(portrait)focus.x+=-1.01*(1-smooth(0,1,abs(progress-1)))+.6*(1-smooth(0,1,abs(progress-2)))
   const station=min(1,smooth(0,1,progress),1-smooth(4,5,progress))
@@ -738,7 +805,14 @@ function frameCamera(progress,dt,paused){
   if(portrait)camera.rotateX(-station*(.18-.09*(1-smooth(0,1,abs(4-progress)))))
   else camera.rotateY(.21*station+truck)
   camera.rotateZ(.012*curve*(i%2?-1:1))
-  const fov=48+curve*3+smooth(0,1,1-abs(progress-2))*(portrait?12:3)
+  let fov=48+curve*3+smooth(0,1,1-abs(progress-2))*(portrait?12:3)
+  if(returning<1){
+    returning=paused?1:min(1,returning+dt/1.05)
+    const u=smooth(0,1,returning)
+    camera.position.lerp(returnEye,1-u)
+    camera.quaternion.slerp(returnRotation,1-u)
+    fov=mix(returnFov,fov,u)
+  }
   if(fov!==camera.fov){
     camera.fov=fov
     camera.updateProjectionMatrix()
@@ -834,6 +908,15 @@ function animateTown(p){
   air2.position.set((mobile?-4+16.9*aspect:16*aspect)+.7*cos(time*.26),(mobile?8.3:11)+cos(time*.38)*.44,-24)
   air2.scale.setScalar(.74)
   air2.rotation.z=.06*cos(time*.43)
+  // Let the sky and balloons follow the opening arc, clear of the lens.
+  const spin=Math.atan2(sin(azimuth),cos(azimuth))*(1-smooth(0,1,p))
+  for(const balloon of [air,air2]){
+    const {x,z}=balloon.position
+    balloon.position.x=x*cos(spin)+(z+3)*sin(spin)
+    balloon.position.z=(z+3)*cos(spin)-x*sin(spin)-3
+    balloon.position.y-=sin(spin)**2*.56
+  }
+  clouds.rotation.y=skyLights.rotation.y=spin
   clouds.position.x=sin(time*.06)*5
   birds.forEach(({body,wings},index)=>{
     const flight=time*.235+.035*index

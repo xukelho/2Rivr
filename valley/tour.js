@@ -7,7 +7,6 @@ if(en){
   $('meta[name="description"]').content='Explore Pedorido in Rivr Valley and discover how 2Rivr builds custom software and integrates AI into everyday workflows.'
 }
 const icons={
- pin:'M5 0h6v1h2v2h1v5h-1v2h-2v2h-1v2H9v2H7v-2H6v-2H5v-2H3V8H2V3h1V1h2zM6 4v4h4V4z',
  next:'M4 1h3v2h2v2h2v2h2v2h-2v2H9v2H7v2H4v-3h2v-2h2V6H6V4H4z',
  down:'M1 1h3v2h2v2h4V3h2V1h3v4h-2v2h-2v1H5V7H3V5H1zm0 7h3v2h2v2h4v-2h2V8h3v4h-2v2h-2v1H5v-1H3v-2H1z',
  close:'M2 1h2v2h2v2h4V3h2V1h2v4h-2v2h-2v2h2v2h2v4h-2v-2h-2v-2H6v2H4v2H2v-4h2V9h2V7H4V5H2z',
@@ -20,7 +19,7 @@ const icons={
  off:'M0 6h3V4h2V2h2v12H5v-2H3v-2H0zm9-1h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2H9V9h2V7H9z'
 }
 const icon=id=>`<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${icons[id]}"/></svg>`
-const labels={scroll:t('ou faça scroll','or scroll down'),talk:t('Vamos falar','Let’s talk'),start:t('Explorar o vale','Explore the valley'),subtitle:t('Software à medida e integração de IA','Custom software and AI integration'),map:t('Mapa','Map')}
+const labels={village:t('Visitar Pedorido','Tour Pedorido'),scroll:t('ou faça scroll','or scroll down'),talk:t('Vamos falar','Let’s talk'),start:t('Explorar o vale','Explore the valley'),subtitle:t('Software à medida e integração de IA','Custom software and AI integration'),map:t('Mapa','Map')}
 for(const el of document.querySelectorAll('[data-copy]'))el.textContent=labels[el.dataset.copy]
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 $('#locale').textContent=t('PT','EN')
@@ -80,15 +79,25 @@ for(const type of ['wheel','touchstart','keydown'])addEventListener(type,cancelF
 function go(n){
   leaveVillage()
   $('dialog').close()
-  if(!n){partial=null;delete document.body.dataset.choice}
   cancelFlight()
+  if(n===0){
+    partial=null
+    delete document.body.dataset.choice
+    // Reset navigation in one step. The renderer handles the direct flight.
+    window.scrollTo({top:0,behavior:'instant'})
+    window.dispatchEvent(new Event('valley-home'))
+    scrollUpdate()
+    return
+  }
   const start=scrollY,delta=n*distance()-start
   if(paused()||Math.abs(delta)<3){
     window.scrollTo(0,n*distance())
     scrollUpdate()
     return
   }
-  const duration=1090+Math.min(3,Math.max(0,Math.abs(delta)/distance()-1))*245
+  // The farther round the village we are, the longer the turn into the shop.
+  const turn=start===0?Number($('canvas').dataset.turn||0):0
+  const duration=1090+turn*7.5+Math.min(3,Math.max(0,Math.abs(delta)/distance()-1))*245
   destination=n
   document.documentElement.classList.add('travelling')
   const begin=performance.now()
@@ -117,7 +126,7 @@ function arrive(el,forward){
 function chapter(n){
   const forward=current<n
   current=n
-  $('#cover').hidden=$('#start').hidden=n!==0
+  $('#village').hidden=$('#cover').hidden=$('#start').hidden=n!==0
   $('article').hidden=n===0
   $('#dots').innerHTML=n?names.map((name,i)=>`<button aria-label="${name}" data-go="${i}" ${n===i?'aria-current="step"':''}></button>`).join(''):''
   if(!n){
@@ -173,13 +182,13 @@ function visitPlace(index){
   document.body.dataset.place=n
   $('#visit div').innerHTML=`<small>Pedorido · ${n+1}/${places.length}</small><h2>${name}</h2><p>${info}</p>`
   visit.hidden=false
-  $('#cover').hidden=$('#start').hidden=true
+  $('#village').hidden=$('#cover').hidden=$('#start').hidden=true
 }
 function leaveVillage(){
   if(visit.hidden)return
   visit.hidden=true
   delete document.body.dataset.place
-  $('#cover').hidden=$('#start').hidden=current!==0
+  $('#village').hidden=$('#cover').hidden=$('#start').hidden=current!==0
   if(!current)$('#village').focus({preventScroll:true})
 }
 $('#village').onclick=()=>{

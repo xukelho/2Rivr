@@ -2,7 +2,7 @@
 
 [Português](https://xukelho.github.io/2Rivr/) · [English](https://xukelho.github.io/2Rivr/?lang=en)
 
-O GitHub Pages publica a raiz da branch `main`. O Rivr Valley mostra uma interpretação voxel de Pedorido, em Castelo de Paiva. O botão Pedorido abre a visita à aldeia. Use as setas para mudar de vista e Esc para voltar à simulação. A ligação `/valley/` mantém-se disponível. Os antigos endereços HTML encaminham para a página inicial ou para o contacto.
+O GitHub Pages publica a raiz da branch `main`. O Rivr Valley mostra uma interpretação voxel de Pedorido, em Castelo de Paiva. A vista inicial orbita a Ponte Velha. Pode pausar o movimento no mapa. O botão «Visitar Pedorido», junto ao mapa, abre a visita à aldeia. Use as setas para mudar de vista e Esc para voltar à simulação. «Recomeçar» leva a câmara diretamente à vista inicial. A ligação `/valley/` mantém-se disponível. Os antigos endereços HTML encaminham para a página inicial ou para o contacto.
 
 ## Histórico
 
